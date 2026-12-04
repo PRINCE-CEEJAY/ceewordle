@@ -16,27 +16,32 @@ export default function App() {
   const [message, setMessage] = useState('');
   const [hint, setHint] = useState('');
   const [isGameOver, setIsGameOver] = useState(false);
-  const [startGame, setStartGame] = useState(false)
-  const [difficulty, setDifficulty] = useState<'Easy'|'Medium'|'Hard'>('Easy')
-  const [timer, setTimer] = useState(120)
-  const [boxes, setBoxes] = useState({row: 6, col:5})
-  const [gameResult, setGameResult] = useState<'lost'| 'won' | ''>('')
+  const [startGame, setStartGame] = useState(false);
+  const [difficulty, setDifficulty] = useState<'Easy' | 'Medium' | 'Hard'>(
+    'Easy',
+  );
+  const [timer, setTimer] = useState(120);
+  const [boxes, setBoxes] = useState({ row: 6, col: 5 });
+  const [gameResult, setGameResult] = useState<'lost' | 'won' | ''>('');
 
-  const data = words.words
-  
+  const data = words.words;
+
   useEffect(() => {
     async function fetchWord() {
       try {
-        const randomWord = data[Math.floor(Math.random() * data.length)];
-        setSolution(randomWord);
+        const res = await fetch('http://localhost:3000/words');
+        const data = await res.json();
+        const randomWord =
+          data.solutions[Math.floor(Math.random() * data.length)];
+        setSolution(randomWord.word);
       } catch (error) {
         console.log('Error:', error);
         setSolution('ninja');
       }
     }
-      fetchWord();
+    fetchWord();
   }, [data]);
-  
+
   useEffect(() => {
     async function fetchHint() {
       if (!solution) return;
@@ -61,10 +66,10 @@ export default function App() {
   }
   function handleKeys(key: string) {
     if (guesses.length === boxes.row) {
-      setGameResult('lost')
+      setGameResult('lost');
       showMessage('You are out of guesses!');
-      setIsGameOver(true)
-      setGuesses([])
+      setIsGameOver(true);
+      setGuesses([]);
       return;
     }
     if (key === 'ENTER') {
@@ -74,7 +79,7 @@ export default function App() {
         if (currentGuess === solution) {
           showMessage('Congrats, you won');
           setIsGameOver(true);
-          setGameResult('won')
+          setGameResult('won');
         }
         setCurrentGuess('');
       }
@@ -86,44 +91,53 @@ export default function App() {
   }
   const keyboardStates = getKeyboardStates(guesses, solution);
 
-  useEffect(()=>{
-    if(!startGame || isGameOver || difficulty !== 'Hard') return;
-    const countDown = setInterval(()=>{
-      setTimer(prev=>{
-        if(prev <= 1) {
-          setIsGameOver(true)
-          clearInterval(countDown)
+  useEffect(() => {
+    if (!startGame || isGameOver || difficulty !== 'Hard') return;
+    const countDown = setInterval(() => {
+      setTimer((prev) => {
+        if (prev <= 1) {
+          setIsGameOver(true);
+          clearInterval(countDown);
           return 0;
-        };
+        }
         return prev - 1;
-      })      
-    }, 1000)  
-    return ()=> clearInterval(countDown)
-   }, [startGame, difficulty, isGameOver])
- console.log('the solution is: ' + solution)
+      });
+    }, 1000);
+    return () => clearInterval(countDown);
+  }, [startGame, difficulty, isGameOver]);
   return (
     <>
-    {
-      startGame ?
-    <div className='flex flex-col justify-center items-center dark'>
-      {hint && difficulty === 'Easy' && <Hint hint={hint}/>}
-      {difficulty === 'Hard' && <Timer timer={timer}/>}
-      <Grid
-        guesses={guesses}
-        currentGuess={currentGuess}
-        boxes = {boxes}
-        solution={solution}
+      {startGame ? (
+        <div className='flex flex-col justify-center items-center dark'>
+          {hint && difficulty === 'Easy' && <Hint hint={hint} />}
+          {difficulty === 'Hard' && <Timer timer={timer} />}
+          <Grid
+            guesses={guesses}
+            currentGuess={currentGuess}
+            boxes={boxes}
+            solution={solution}
+          />
+          {message && <Message message={message} />}
+          <Keyboard
+            onKeyPress={handleKeys}
+            keyboardStates={keyboardStates}
+            isGameOver={isGameOver}
+          />
+        </div>
+      ) : (
+        <Start
+          setStartGame={setStartGame}
+          difficulty={difficulty}
+          setDifficulty={setDifficulty}
+          setBoxes={setBoxes}
         />
-        {message && <Message message={message} />}
-      <Keyboard
-        onKeyPress={handleKeys}
-        keyboardStates={keyboardStates}
-        isGameOver={isGameOver}
-      />
-    </div> :
-    <Start setStartGame={setStartGame} difficulty={difficulty} setDifficulty={setDifficulty} setBoxes={setBoxes}/>
-    }
-    {isGameOver && <GameOver gameResult = {gameResult} solution={solution}/> }
+      )}
+      {isGameOver && (
+        <GameOver
+          gameResult={gameResult}
+          solution={solution}
+        />
+      )}
     </>
   );
 }
